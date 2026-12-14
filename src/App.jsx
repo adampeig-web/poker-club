@@ -526,6 +526,99 @@ async function markPaymentPaid(paymentId) {
               </button>
               <p style={S.muted}>Els canvis només es guarden quan prems aquest botó.</p>
             </section>
+            
+              <p style={S.muted}>Els canvis només es guarden quan prems aquest botó.</p>
+            </section>
+
+            {/* PANELL DE BIZUMS */}
+            <section style={S.panel}>
+              <h3>💸 Liquidació de Bizums</h3>
+              <p style={S.muted}>
+                Transferències d'aquesta partida.
+              </p>
+
+              {payments.length === 0 ? (
+                <>
+                  <p style={S.muted}>Encara no s'han generat els Bizums.</p>
+                  <button
+                    style={S.button}
+                    disabled={busy || !isBalanced}
+                    onClick={generatePayments}
+                  >
+                    Generar Bizums automàticament
+                  </button>
+                  {!isBalanced && (
+                    <p style={{ color: "#ff8989" }}>
+                      Primer has de quadrar els cashouts.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  {payments.map((payment) => {
+                    const from = gameRows.find(
+                      (r) => r.player_id === payment.from_player_id
+                    );
+                    const to = gameRows.find(
+                      (r) => r.player_id === payment.to_player_id
+                    );
+                    const paid = Boolean(payment.paid_at);
+
+                    return (
+                      <div
+                        key={payment.id}
+                        style={{
+                          borderTop: "1px solid #354037",
+                          padding: "15px 0",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 12,
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <div>
+                          <strong>{from?.player_name || "Jugador"}</strong>
+                          <span style={S.muted}> paga a </span>
+                          <strong>{to?.player_name || "Jugador"}</strong>
+                          <div style={{ fontSize: 20, fontWeight: 800, marginTop: 5 }}>
+                            {money(payment.amount)}
+                          </div>
+                          <span style={{
+                            color: paid ? "#b9f36b" : "#f2c66d",
+                            fontSize: 13
+                          }}>
+                            {paid ? "✓ Pagat" : "● Pendent"}
+                          </span>
+                        </div>
+
+                        {!paid && (
+                          <button
+                            style={S.button}
+                            disabled={busy}
+                            onClick={() => markPaymentPaid(payment.id)}
+                          >
+                            Marcar com a pagat
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  <div style={{ borderTop: "1px solid #354037", paddingTop: 15 }}>
+                    <strong>
+                      {payments.filter((p) => p.paid_at).length} de {payments.length} Bizums pagats
+                    </strong>
+                    <p style={S.muted}>
+                      Total: {money(payments.reduce((s, p) => s + Number(p.amount), 0))}
+                    </p>
+                  </div>
+                </>
+              )}
+            </section>
+          </>
+        )}
+
           </>
         )}
 
