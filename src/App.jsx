@@ -526,9 +526,7 @@ async function markPaymentPaid(paymentId) {
               </button>
               <p style={S.muted}>Els canvis només es guarden quan prems aquest botó.</p>
             </section>
-            
-              <p style={S.muted}>Els canvis només es guarden quan prems aquest botó.</p>
-            </section>
+           
 
             {/* PANELL DE BIZUMS */}
             <section style={S.panel}>
