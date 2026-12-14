@@ -617,8 +617,6 @@ async function markPaymentPaid(paymentId) {
           </>
         )}
 
-          </>
-        )}
 
         {tab === "players" && (
           <section style={S.panel}>
