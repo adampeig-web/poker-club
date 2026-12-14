@@ -146,7 +146,7 @@ export default function App() {
         played_at: gameDate,
         entry_fee: Number(entryFee),
         rebuy_fee: Number(rebuyFee),
-        status: "registrada",
+        status: "open",
       })
       .select()
       .single();
