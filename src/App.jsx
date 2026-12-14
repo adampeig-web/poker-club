@@ -38,6 +38,8 @@ export default function App() {
   const [gameRows, setGameRows] = useState([]);
   const [savedRows, setSavedRows] = useState([]);
 
+  const [payments, setPayments] = useState([]);
+  
   useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
       if (error) setError(error.message);
