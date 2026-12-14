@@ -290,18 +290,49 @@ function calculateTransfers() {
   const difference = totalCashout - totalInvested;
   const isBalanced = Math.abs(difference) < 0.01;
 
-  async function saveResults() {
+ 
+async function saveResults() {
+  setBusy(true);
+  setError("");
+
+  try {
     for (const row of gameRows) {
       const buyins = Number(row.buyins);
       const rebuys = Number(row.rebuys);
       const cashout = Number(row.cashout);
 
-      if (!Number.isInteger(buyins) || buyins < 0 || !Number.isInteger(rebuys) || rebuys < 0 || !Number.isFinite(cashout) || cashout < 0) {
+      if (
+        !Number.isInteger(buyins) || buyins < 0 ||
+        !Number.isInteger(rebuys) || rebuys < 0 ||
+        !Number.isFinite(cashout) || cashout < 0
+      ) {
         setError("Revisa les entrades, recompras i cashouts. No poden ser negatius.");
         return;
       }
+
+      const { error } = await supabase
+        .from("game_players")
+        .update({
+          buyins,
+          rebuys,
+          cashout
+        })
+        .eq("id", row.id)
+        .eq("game_id", currentGame.id);
+
+      if (error) throw error;
     }
+
+    setSavedRows(gameRows);
+    alert("Resultats desats correctament!");
+
+  } catch (error) {
+    setError(error.message);
+  } finally {
+    setBusy(false);
+  }
 }
+
     
 async function generatePayments() {
   if (!isBalanced) {
