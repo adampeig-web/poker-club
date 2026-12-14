@@ -191,6 +191,8 @@ export default function App() {
       return;
     }
 
+    
+
     const playerIds = (rows || []).map((r) => r.player_id);
     const { data: names, error: namesError } = await supabase
       .from("players")
@@ -227,7 +229,42 @@ setPayments(paymentData || []);
 setTab("detail");
 setBusy(false);
   }
+async function deleteGame(game) {
+  if (!window.confirm(`Segur que vols eliminar "${game.name}" i tots els seus Bizums?`)) return;
 
+  setBusy(true);
+  setError("");
+
+  try {
+    const { error: paymentError } = await supabase
+      .from("payments")
+      .delete()
+      .eq("session_id", game.id);
+
+    if (paymentError) throw paymentError;
+
+    const { error: playersError } = await supabase
+      .from("game_players")
+      .delete()
+      .eq("game_id", game.id);
+
+    if (playersError) throw playersError;
+
+    const { error: gameError } = await supabase
+      .from("games")
+      .delete()
+      .eq("id", game.id);
+
+    if (gameError) throw gameError;
+
+    setGames((current) => current.filter((g) => g.id !== game.id));
+    alert("Partida eliminada correctament!");
+  } catch (error) {
+    setError(error.message);
+  } finally {
+    setBusy(false);
+  }
+}
   function changeRow(id, field, value) {
     setGameRows((current) =>
       current.map((r) => r.id === id ? { ...r, [field]: value } : r)
@@ -463,8 +500,28 @@ async function markPaymentPaid(payment) {
                   <div style={S.muted}>{game.played_at} · Entrada: {money(game.entry_fee)} · Recompra: {money(game.rebuy_fee)}</div>
                   <div style={{ color: "#b9f36b", fontSize: 13, marginTop: 4 }}>{game.status}</div>
                 </div>
-                <button style={S.button} onClick={() => openGame(game)}>Obrir partida →</button>
-              </div>
+<div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+  <button
+    style={S.button}
+    onClick={() => openGame(game)}
+  >
+    Obrir partida →
+  </button>
+
+  <button
+    style={S.secondary}
+    disabled={busy}
+    onClick={() => {
+      if (window.confirm(
+        `Segur que vols esborrar la partida "${game.name}"? Aquesta acció no es pot desfer.`
+      )) {
+        deleteGame(game);
+      }
+    }}
+  >
+    🗑️ Eliminar
+  </button>
+</div>              </div>
             ))}
           </section>
         )}
