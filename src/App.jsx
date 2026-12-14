@@ -302,6 +302,70 @@ function calculateTransfers() {
       }
     }
 
+    
+async function generatePayments() {
+  if (!isBalanced) {
+    setError("Els comptes han de quadrar abans de generar els Bizums.");
+    return;
+  }
+
+  if (payments.length > 0) {
+    setError("Ja hi ha Bizums generats per aquesta partida.");
+    return;
+  }
+
+  setBusy(true);
+  setError("");
+
+  const transfers = calculateTransfers();
+
+  if (transfers.length === 0) {
+    setError("No hi ha cap transferència pendent de generar.");
+    setBusy(false);
+    return;
+  }
+
+  const rows = transfers.map((t) => ({
+    session_id: currentGame.id,
+    from_player_id: t.from_player_id,
+    to_player_id: t.to_player_id,
+    amount: t.amount,
+  }));
+
+  const { data, error } = await supabase
+    .from("payments")
+    .insert(rows)
+    .select("*");
+
+  if (error) {
+    setError(error.message);
+  } else {
+    setPayments(data || []);
+    alert("Bizums generats correctament!");
+  }
+
+  setBusy(false);
+}
+
+async function markPaymentPaid(paymentId) {
+  const { data, error } = await supabase
+    .from("payments")
+    .update({ paid_at: new Date().toISOString() })
+    .eq("id", paymentId)
+    .select()
+    .single();
+
+  if (error) {
+    setError(error.message);
+  } else {
+    setPayments((current) =>
+      current.map((p) => p.id === paymentId ? data : p)
+    );
+  }
+}
+
+
+    
     setBusy(true);
     setError("");
 
