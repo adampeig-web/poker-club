@@ -1,34 +1,56 @@
+
 * {
   box-sizing: border-box;
 }
 
-body {
-  margin: 0;
-  background: #101812;
-  color: #f4f4f4;
-  font-family: Arial, sans-serif;
+:root {
+  font-family: Inter, Arial, sans-serif;
+  color: #f1f3f0;
+  background: #10110f;
+  font-synthesis: none;
 }
 
-button, input {
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: #10110f;
+  color: #f1f3f0;
+}
+
+button,
+input,
+select,
+textarea {
   font: inherit;
 }
 
 button {
-  transition: opacity .2s;
+  cursor: pointer;
+  transition: background .2s, border-color .2s, opacity .2s;
 }
 
 button:hover {
   opacity: .85;
 }
 
-input {
+input,
+select,
+textarea {
   max-width: 100%;
 }
 
 h1 {
-  letter-spacing: 2px;
+  letter-spacing: -1px;
+  font-weight: 800;
 }
 
 h2 {
-  color: #83d6a0;
+  color: #b6f36b;
+  letter-spacing: -.3px;
 }
+
+h3 {
+  color: #f1f3f0;
+}
+
