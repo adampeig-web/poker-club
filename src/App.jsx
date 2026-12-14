@@ -379,11 +379,15 @@ async function generatePayments() {
   setBusy(false);
 }
 
-async function markPaymentPaid(paymentId) {
+async function markPaymentPaid(payment) {
+  const newPaidAt = payment.paid_at
+    ? null
+    : new Date().toISOString();
+
   const { data, error } = await supabase
     .from("payments")
-    .update({ paid_at: new Date().toISOString() })
-    .eq("id", paymentId)
+    .update({ paid_at: newPaidAt })
+    .eq("id", payment.id)
     .select()
     .single();
 
@@ -391,7 +395,7 @@ async function markPaymentPaid(paymentId) {
     setError(error.message);
   } else {
     setPayments((current) =>
-      current.map((p) => p.id === paymentId ? data : p)
+      current.map((p) => p.id === payment.id ? data : p)
     );
   }
 }
@@ -596,15 +600,13 @@ async function markPaymentPaid(paymentId) {
                           </span>
                         </div>
 
-                        {!paid && (
-                          <button
-                            style={S.button}
-                            disabled={busy}
-                            onClick={() => markPaymentPaid(payment.id)}
-                          >
-                            Marcar com a pagat
-                          </button>
-                        )}
+                       <button
+  style={paid ? S.secondary : S.button}
+  disabled={busy}
+  onClick={() => markPaymentPaid(payment)}
+>
+  {paid ? "Desfer pagament" : "Marcar com a pagat"}
+</button>
                       </div>
                     );
                   })}
