@@ -396,32 +396,6 @@ async function markPaymentPaid(paymentId) {
 }
 
 
-    
-    setBusy(true);
-    setError("");
-
-    for (const row of gameRows) {
-      const { error } = await supabase
-        .from("game_players")
-        .update({
-          buyins: Number(row.buyins),
-          rebuys: Number(row.rebuys),
-          cashout: Number(row.cashout),
-        })
-        .eq("id", row.id);
-
-      if (error) {
-        setError("Error desant les dades de " + row.player_name + ": " + error.message);
-        setBusy(false);
-        return;
-      }
-    }
-
-    setSavedRows(gameRows);
-    setBusy(false);
-    alert("Resultats desats correctament!");
-  }
-
   if (checking) {
     return <main style={S.page}>Carregant Poker Club...</main>;
   }
