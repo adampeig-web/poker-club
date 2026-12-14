@@ -356,12 +356,13 @@ async function generatePayments() {
     return;
   }
 
-  const rows = transfers.map((t) => ({
-    session_id: currentGame.id,
-    from_player_id: t.from_player_id,
-    to_player_id: t.to_player_id,
-    amount: t.amount,
-  }));
+ const rows = transfers.map((t) => ({
+  session_id: currentGame.id,
+  from_player_id: t.from_player_id,
+  to_player_id: t.to_player_id,
+  amount: t.amount,
+  paid_at: null,
+}));
 
   const { data, error } = await supabase
     .from("payments")
