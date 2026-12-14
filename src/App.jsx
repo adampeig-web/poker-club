@@ -2,15 +2,18 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 
-const styles = {
-  page: { minHeight: "100vh", background: "#101411", color: "#f3f5f3", fontFamily: "Inter, Arial, sans-serif", padding: "28px 18px" },
-  wrap: { maxWidth: 1050, margin: "0 auto" },
+const S = {
+  page: { minHeight: "100vh", background: "#101411", color: "#f3f5f3", fontFamily: "Inter,Arial,sans-serif", padding: "28px 18px" },
+  wrap: { maxWidth: 1100, margin: "0 auto" },
   panel: { background: "#1b211d", border: "1px solid #303a33", borderRadius: 14, padding: 20, marginBottom: 18 },
-  input: { width: "100%", boxSizing: "border-box", padding: 12, marginTop: 7, marginBottom: 12, borderRadius: 8, border: "1px solid #465148", background: "#101612", color: "white" },
+  input: { width: "100%", boxSizing: "border-box", padding: 11, marginTop: 6, borderRadius: 8, border: "1px solid #465148", background: "#101612", color: "white", fontSize: 15 },
   button: { padding: "11px 16px", borderRadius: 8, border: 0, background: "#b9f36b", color: "#17200f", fontWeight: 700, cursor: "pointer" },
-  secondary: { padding: "9px 13px", borderRadius: 8, border: "1px solid #465148", background: "transparent", color: "white", cursor: "pointer" },
+  secondary: { padding: "10px 14px", borderRadius: 8, border: "1px solid #465148", background: "transparent", color: "white", cursor: "pointer" },
   muted: { color: "#a5b0a7", fontSize: 14 },
+  label: { display: "block", fontSize: 14, marginTop: 10 },
 };
+
+const money = (n) => Number(n || 0).toFixed(2) + " €";
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -26,10 +29,14 @@ export default function App() {
   const [playerName, setPlayerName] = useState("");
 
   const [gameName, setGameName] = useState("");
-  const [gameDate, setGameDate] = useState(new Date().toISOString().slice(0, 10));
+  const [gameDate, setGameDate] = useState(new Date().toLocaleDateString("en-CA"));
   const [entryFee, setEntryFee] = useState("10");
   const [rebuyFee, setRebuyFee] = useState("10");
   const [selectedPlayers, setSelectedPlayers] = useState([]);
+
+  const [currentGame, setCurrentGame] = useState(null);
+  const [gameRows, setGameRows] = useState([]);
+  const [savedRows, setSavedRows] = useState([]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
@@ -53,55 +60,49 @@ export default function App() {
     setBusy(true);
     setError("");
 
-    const [playersResult, gamesResult] = await Promise.all([
+    const [p, g] = await Promise.all([
       supabase.from("players").select("*").eq("active", true).order("name"),
       supabase.from("games").select("*").order("played_at", { ascending: false }),
     ]);
 
-    if (playersResult.error) setError(playersResult.error.message);
-    else setPlayers(playersResult.data || []);
+    if (p.error) setError(p.error.message);
+    else setPlayers(p.data || []);
 
-    if (gamesResult.error) setError(gamesResult.error.message);
-    else setGames(gamesResult.data || []);
+    if (g.error) setError(g.error.message);
+    else setGames(g.data || []);
 
     setBusy(false);
   }
 
-  async function login(event) {
-    event.preventDefault();
+  async function login(e) {
+    e.preventDefault();
     setBusy(true);
     setError("");
-
     const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
     });
-
     if (error) setError(error.message);
     else setSession(data.session);
-
     setBusy(false);
   }
 
   async function logout() {
     await supabase.auth.signOut();
     setSession(null);
+    setCurrentGame(null);
     setPlayers([]);
     setGames([]);
   }
 
-  async function addPlayer(event) {
-    event.preventDefault();
+  async function addPlayer(e) {
+    e.preventDefault();
     if (!playerName.trim()) return;
-
     setBusy(true);
-    setError("");
-
     const { error } = await supabase.from("players").insert({
       name: playerName.trim(),
       active: true,
     });
-
     if (error) setError(error.message);
     else {
       setPlayerName("");
@@ -112,29 +113,22 @@ export default function App() {
 
   async function removePlayer(id) {
     if (!window.confirm("Vols desactivar aquest jugador?")) return;
-
-    const { error } = await supabase
-      .from("players")
-      .update({ active: false })
-      .eq("id", id);
-
+    const { error } = await supabase.from("players").update({ active: false }).eq("id", id);
     if (error) setError(error.message);
     else await loadData();
   }
 
   function togglePlayer(id) {
     setSelectedPlayers((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id]
+      current.includes(id) ? current.filter((x) => x !== id) : [...current, id]
     );
   }
 
-  async function createGame(event) {
-    event.preventDefault();
+  async function createGame(e) {
+    e.preventDefault();
     if (!gameName.trim()) return setError("Posa un nom a la partida.");
     if (selectedPlayers.length < 2) return setError("Selecciona com a mínim dos jugadors.");
-    if (Number(entryFee) < 0 || Number(rebuyFee) < 0) return setError("Les entrades no poden ser negatives.");
+    if (Number(entryFee) < 0 || Number(rebuyFee) < 0) return setError("Els imports no poden ser negatius.");
 
     setBusy(true);
     setError("");
@@ -165,42 +159,133 @@ export default function App() {
       cashout: 0,
     }));
 
-    const { error: participantsError } = await supabase
-      .from("game_players")
-      .insert(rows);
+    const { error: participantsError } = await supabase.from("game_players").insert(rows);
 
     if (participantsError) {
-      setError("La partida s'ha creat, però no s'han pogut afegir els jugadors: " + participantsError.message);
+      setError("Partida creada, però no s'han pogut afegir els participants: " + participantsError.message);
     } else {
       setGameName("");
       setSelectedPlayers([]);
-      setTab("games");
       await loadData();
+      await openGame(game);
     }
-
     setBusy(false);
   }
 
+  async function openGame(game) {
+    setBusy(true);
+    setError("");
+
+    const { data: rows, error } = await supabase
+      .from("game_players")
+      .select("*")
+      .eq("game_id", game.id);
+
+    if (error) {
+      setError(error.message);
+      setBusy(false);
+      return;
+    }
+
+    const playerIds = (rows || []).map((r) => r.player_id);
+    const { data: names, error: namesError } = await supabase
+      .from("players")
+      .select("id,name")
+      .in("id", playerIds);
+
+    if (namesError) {
+      setError(namesError.message);
+      setBusy(false);
+      return;
+    }
+
+    const nameMap = Object.fromEntries((names || []).map((p) => [p.id, p.name]));
+    const enriched = (rows || []).map((r) => ({
+      ...r,
+      player_name: nameMap[r.player_id] || "Jugador",
+    }));
+
+    setCurrentGame(game);
+    setGameRows(enriched);
+    setSavedRows(enriched);
+    setTab("detail");
+    setBusy(false);
+  }
+
+  function changeRow(id, field, value) {
+    setGameRows((current) =>
+      current.map((r) => r.id === id ? { ...r, [field]: value } : r)
+    );
+  }
+
+  function investment(row) {
+    return Number(row.buyins || 0) * Number(currentGame.entry_fee || 0)
+      + Number(row.rebuys || 0) * Number(currentGame.rebuy_fee || 0);
+  }
+
+  function balance(row) {
+    return Number(row.cashout || 0) - investment(row);
+  }
+
+  const totalInvested = gameRows.reduce((sum, r) => sum + investment(r), 0);
+  const totalCashout = gameRows.reduce((sum, r) => sum + Number(r.cashout || 0), 0);
+  const difference = totalCashout - totalInvested;
+  const isBalanced = Math.abs(difference) < 0.01;
+
+  async function saveResults() {
+    for (const row of gameRows) {
+      const buyins = Number(row.buyins);
+      const rebuys = Number(row.rebuys);
+      const cashout = Number(row.cashout);
+
+      if (!Number.isInteger(buyins) || buyins < 0 || !Number.isInteger(rebuys) || rebuys < 0 || !Number.isFinite(cashout) || cashout < 0) {
+        setError("Revisa les entrades, recompras i cashouts. No poden ser negatius.");
+        return;
+      }
+    }
+
+    setBusy(true);
+    setError("");
+
+    for (const row of gameRows) {
+      const { error } = await supabase
+        .from("game_players")
+        .update({
+          buyins: Number(row.buyins),
+          rebuys: Number(row.rebuys),
+          cashout: Number(row.cashout),
+        })
+        .eq("id", row.id);
+
+      if (error) {
+        setError("Error desant les dades de " + row.player_name + ": " + error.message);
+        setBusy(false);
+        return;
+      }
+    }
+
+    setSavedRows(gameRows);
+    setBusy(false);
+    alert("Resultats desats correctament!");
+  }
+
   if (checking) {
-    return <main style={styles.page}><div style={styles.wrap}>Carregant Poker Club...</div></main>;
+    return <main style={S.page}>Carregant Poker Club...</main>;
   }
 
   if (!session) {
     return (
-      <main style={{ ...styles.page, display: "grid", placeItems: "center" }}>
-        <form onSubmit={login} style={{ ...styles.panel, width: "min(390px, 100%)", boxSizing: "border-box" }}>
-          <div style={{ fontSize: 13, letterSpacing: 3, color: "#b9f36b", fontWeight: 800 }}>POKER CLUB</div>
-          <h1 style={{ marginBottom: 6 }}>Benvingut!</h1>
-          <p style={styles.muted}>Inicia sessió per entrar al club.</p>
-
-          <label>Correu electrònic</label>
-          <input style={styles.input} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-
-          <label>Contrasenya</label>
-          <input style={styles.input} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-
+      <main style={{ ...S.page, display: "grid", placeItems: "center" }}>
+        <form onSubmit={login} style={{ ...S.panel, width: "min(390px,100%)", boxSizing: "border-box" }}>
+          <div style={{ color: "#b9f36b", letterSpacing: 3, fontWeight: 800 }}>POKER CLUB</div>
+          <h1>Benvingut!</h1>
+          <p style={S.muted}>Inicia sessió per entrar al club.</p>
+          <label style={S.label}>Correu electrònic</label>
+          <input style={S.input} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <label style={S.label}>Contrasenya</label>
+          <input style={S.input} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           {error && <p style={{ color: "#ff8989" }}>{error}</p>}
-          <button style={{ ...styles.button, width: "100%" }} disabled={busy}>
+          <button style={{ ...S.button, width: "100%" }} disabled={busy}>
             {busy ? "Entrant..." : "Entrar al club"}
           </button>
         </form>
@@ -209,115 +294,176 @@ export default function App() {
   }
 
   return (
-    <main style={styles.page}>
-      <div style={styles.wrap}>
+    <main style={S.page}>
+      <div style={S.wrap}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 28 }}>
           <div>
             <div style={{ color: "#b9f36b", letterSpacing: 3, fontSize: 12, fontWeight: 800 }}>POKER CLUB</div>
             <h1 style={{ margin: "6px 0" }}>El nostre club</h1>
-            <p style={styles.muted}>Partides, jugadors i comptes clars.</p>
+            <p style={S.muted}>Partides, jugadors i comptes clars.</p>
           </div>
-          <button style={styles.secondary} onClick={logout}>Sortir</button>
+          <button style={S.secondary} onClick={logout}>Sortir</button>
         </header>
 
         <nav style={{ display: "flex", gap: 9, marginBottom: 20, flexWrap: "wrap" }}>
-          <button style={tab === "games" ? styles.button : styles.secondary} onClick={() => setTab("games")}>Partides</button>
-          <button style={tab === "new" ? styles.button : styles.secondary} onClick={() => setTab("new")}>Nova partida</button>
-          <button style={tab === "players" ? styles.button : styles.secondary} onClick={() => setTab("players")}>Jugadors</button>
+          <button style={tab === "games" ? S.button : S.secondary} onClick={() => { setTab("games"); setCurrentGame(null); }}>Partides</button>
+          <button style={tab === "new" ? S.button : S.secondary} onClick={() => { setTab("new"); setCurrentGame(null); }}>Nova partida</button>
+          <button style={tab === "players" ? S.button : S.secondary} onClick={() => { setTab("players"); setCurrentGame(null); }}>Jugadors</button>
         </nav>
 
         {error && (
-          <div style={{ ...styles.panel, color: "#ff9999" }}>
+          <div style={{ ...S.panel, color: "#ff9999" }}>
             {error}
-            <button style={{ ...styles.secondary, marginLeft: 12 }} onClick={() => setError("")}>Tancar</button>
+            <button style={{ ...S.secondary, marginLeft: 12 }} onClick={() => setError("")}>Tancar</button>
           </div>
         )}
 
         {tab === "games" && (
-          <>
-            <section style={styles.panel}>
-              <h2 style={{ marginTop: 0 }}>Partides registrades</h2>
-              <p style={styles.muted}>{games.length} partides · {players.length} jugadors actius</p>
-              {busy && <p style={styles.muted}>Carregant...</p>}
-              {!games.length && <p style={styles.muted}>Encara no hi ha cap partida. Crea'n una per començar!</p>}
-
-              {games.map((game) => (
-                <div key={game.id} style={{ borderTop: "1px solid #354037", padding: "14px 0" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                    <div>
-                      <strong>{game.name}</strong>
-                      <div style={styles.muted}>{game.played_at} · Entrada: {Number(game.entry_fee).toFixed(2)} € · Recompra: {Number(game.rebuy_fee).toFixed(2)} €</div>
-                    </div>
-                    <span style={{ color: "#b9f36b", fontSize: 13 }}>{game.status}</span>
-                  </div>
+          <section style={S.panel}>
+            <h2>Partides registrades</h2>
+            <p style={S.muted}>{games.length} partides · {players.length} jugadors actius</p>
+            {busy && <p style={S.muted}>Carregant...</p>}
+            {!games.length && <p style={S.muted}>Encara no hi ha cap partida.</p>}
+            {games.map((game) => (
+              <div key={game.id} style={{ borderTop: "1px solid #354037", padding: "15px 0", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                <div>
+                  <strong>{game.name}</strong>
+                  <div style={S.muted}>{game.played_at} · Entrada: {money(game.entry_fee)} · Recompra: {money(game.rebuy_fee)}</div>
+                  <div style={{ color: "#b9f36b", fontSize: 13, marginTop: 4 }}>{game.status}</div>
                 </div>
-              ))}
+                <button style={S.button} onClick={() => openGame(game)}>Obrir partida →</button>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {tab === "detail" && currentGame && (
+          <>
+            <section style={S.panel}>
+              <button style={S.secondary} onClick={() => { setTab("games"); setCurrentGame(null); }}>← Tornar a partides</button>
+              <h2 style={{ fontSize: 28, marginBottom: 4 }}>{currentGame.name}</h2>
+              <p style={S.muted}>{currentGame.played_at} · Entrada {money(currentGame.entry_fee)} · Recompra {money(currentGame.rebuy_fee)}</p>
+              <h3>Resultats dels jugadors</h3>
+              <p style={S.muted}>Modifica les entrades, recompras i diners retirats al final de la partida.</p>
+
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 650 }}>
+                  <thead>
+                    <tr style={{ textAlign: "left", color: "#a5b0a7", fontSize: 13 }}>
+                      <th style={{ padding: 10 }}>Jugador</th>
+                      <th style={{ padding: 10 }}>Entrades</th>
+                      <th style={{ padding: 10 }}>Recompres</th>
+                      <th style={{ padding: 10 }}>Invertit</th>
+                      <th style={{ padding: 10 }}>Cashout (€)</th>
+                      <th style={{ padding: 10 }}>Balanç</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {gameRows.map((row) => {
+                      const b = balance(row);
+                      return (
+                        <tr key={row.id} style={{ borderTop: "1px solid #354037" }}>
+                          <td style={{ padding: 10, fontWeight: 700 }}>{row.player_name}</td>
+                          <td style={{ padding: 8 }}>
+                            <input style={{ ...S.input, width: 75, margin: 0 }} type="number" min="0" step="1" value={row.buyins} onChange={(e) => changeRow(row.id, "buyins", e.target.value)} />
+                          </td>
+                          <td style={{ padding: 8 }}>
+                            <input style={{ ...S.input, width: 75, margin: 0 }} type="number" min="0" step="1" value={row.rebuys} onChange={(e) => changeRow(row.id, "rebuys", e.target.value)} />
+                          </td>
+                          <td style={{ padding: 10, whiteSpace: "nowrap" }}>{money(investment(row))}</td>
+                          <td style={{ padding: 8 }}>
+                            <input style={{ ...S.input, width: 110, margin: 0 }} type="number" min="0" step="0.01" value={row.cashout} onChange={(e) => changeRow(row.id, "cashout", e.target.value)} />
+                          </td>
+                          <td style={{ padding: 10, whiteSpace: "nowrap", color: b > 0 ? "#b9f36b" : b < 0 ? "#ff8989" : "white", fontWeight: 700 }}>
+                            {b > 0 ? "+" : ""}{money(b)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section style={S.panel}>
+              <h3>Resum econòmic</h3>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 14 }}>
+                <div><p style={S.muted}>Total invertit</p><h2>{money(totalInvested)}</h2></div>
+                <div><p style={S.muted}>Total cashout</p><h2>{money(totalCashout)}</h2></div>
+                <div><p style={S.muted}>Diferència</p><h2 style={{ color: isBalanced ? "#b9f36b" : "#ff8989" }}>{money(difference)}</h2></div>
+              </div>
+
+              {isBalanced ? (
+                <p style={{ color: "#b9f36b" }}>✓ Els comptes quadren. El total retirat coincideix amb el total invertit.</p>
+              ) : (
+                <p style={{ color: "#ff8989" }}>⚠ Els comptes encara no quadren. Ajusta els cashouts fins que la diferència sigui 0,00 €.</p>
+              )}
+
+              <button style={S.button} disabled={busy} onClick={saveResults}>
+                {busy ? "Desant..." : "Desar resultats"}
+              </button>
+              <p style={S.muted}>Els canvis només es guarden quan prems aquest botó.</p>
             </section>
           </>
         )}
 
         {tab === "players" && (
-          <section style={styles.panel}>
-            <h2 style={{ marginTop: 0 }}>Jugadors</h2>
+          <section style={S.panel}>
+            <h2>Jugadors</h2>
             <form onSubmit={addPlayer}>
-              <label>Afegir jugador</label>
+              <label style={S.label}>Afegir jugador</label>
               <div style={{ display: "flex", gap: 9 }}>
-                <input style={{ ...styles.input, marginBottom: 0 }} value={playerName} onChange={(e) => setPlayerName(e.target.value)} placeholder="Nom del jugador" />
-                <button style={styles.button} disabled={busy}>Afegir</button>
+                <input style={{ ...S.input, marginBottom: 0 }} value={playerName} onChange={(e) => setPlayerName(e.target.value)} placeholder="Nom del jugador" />
+                <button style={S.button} disabled={busy}>Afegir</button>
               </div>
             </form>
-
             <div style={{ marginTop: 20 }}>
-              {players.map((player) => (
-                <div key={player.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderTop: "1px solid #354037" }}>
-                  <strong>{player.name}</strong>
-                  <button style={styles.secondary} onClick={() => removePlayer(player.id)}>Desactivar</button>
+              {players.map((p) => (
+                <div key={p.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderTop: "1px solid #354037" }}>
+                  <strong>{p.name}</strong>
+                  <button style={S.secondary} onClick={() => removePlayer(p.id)}>Desactivar</button>
                 </div>
               ))}
-              {!players.length && <p style={styles.muted}>Encara no hi ha jugadors.</p>}
+              {!players.length && <p style={S.muted}>Encara no hi ha jugadors.</p>}
             </div>
           </section>
         )}
 
         {tab === "new" && (
-          <section style={styles.panel}>
-            <h2 style={{ marginTop: 0 }}>Crear partida</h2>
+          <section style={S.panel}>
+            <h2>Crear partida</h2>
             <form onSubmit={createGame}>
-              <label>Nom de la partida</label>
-              <input style={styles.input} value={gameName} onChange={(e) => setGameName(e.target.value)} placeholder="Ex. Poker de dissabte" required />
-
-              <label>Data</label>
-              <input style={styles.input} type="date" value={gameDate} onChange={(e) => setGameDate(e.target.value)} required />
-
+              <label style={S.label}>Nom de la partida</label>
+              <input style={S.input} value={gameName} onChange={(e) => setGameName(e.target.value)} placeholder="Ex. Poker de dissabte" required />
+              <label style={S.label}>Data</label>
+              <input style={S.input} type="date" value={gameDate} onChange={(e) => setGameDate(e.target.value)} required />
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                 <div>
-                  <label>Preu entrada (€)</label>
-                  <input style={styles.input} type="number" min="0" step="0.01" value={entryFee} onChange={(e) => setEntryFee(e.target.value)} required />
+                  <label style={S.label}>Preu entrada (€)</label>
+                  <input style={S.input} type="number" min="0" step="0.01" value={entryFee} onChange={(e) => setEntryFee(e.target.value)} required />
                 </div>
                 <div>
-                  <label>Preu recompra (€)</label>
-                  <input style={styles.input} type="number" min="0" step="0.01" value={rebuyFee} onChange={(e) => setRebuyFee(e.target.value)} required />
+                  <label style={S.label}>Preu recompra (€)</label>
+                  <input style={S.input} type="number" min="0" step="0.01" value={rebuyFee} onChange={(e) => setRebuyFee(e.target.value)} required />
                 </div>
               </div>
-
               <h3>Participants</h3>
-              <p style={styles.muted}>Selecciona els jugadors que participaran.</p>
-              {players.map((player) => (
-                <label key={player.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "8px 0" }}>
-                  <input type="checkbox" checked={selectedPlayers.includes(player.id)} onChange={() => togglePlayer(player.id)} />
-                  {player.name}
+              <p style={S.muted}>Selecciona els jugadors que participaran.</p>
+              {players.map((p) => (
+                <label key={p.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "8px 0" }}>
+                  <input type="checkbox" checked={selectedPlayers.includes(p.id)} onChange={() => togglePlayer(p.id)} />
+                  {p.name}
                 </label>
               ))}
-              {!players.length && <p style={styles.muted}>Primer has d'afegir jugadors.</p>}
-
-              <button style={{ ...styles.button, marginTop: 18 }} disabled={busy || players.length < 2}>
+              {!players.length && <p style={S.muted}>Primer has d'afegir jugadors.</p>}
+              <button style={{ ...S.button, marginTop: 18 }} disabled={busy || players.length < 2}>
                 {busy ? "Guardant..." : "Crear partida"}
               </button>
             </form>
           </section>
         )}
 
-        <p style={{ ...styles.muted, textAlign: "center", marginTop: 28 }}>Poker Club · Dades desades al núvol</p>
+        <p style={{ ...S.muted, textAlign: "center", marginTop: 28 }}>Poker Club · Dades desades al núvol</p>
       </div>
     </main>
   );
