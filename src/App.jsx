@@ -219,9 +219,11 @@ export default function App() {
   }
 
   function investment(row) {
-    return Number(row.buyins || 0) * Number(currentGame.entry_fee || 0)
-      + Number(row.rebuys || 0) * Number(currentGame.rebuy_fee || 0);
-  }
+  if (!currentGame) return 0;
+
+  return Number(row.buyins || 0) * Number(currentGame.entry_fee || 0)
+    + Number(row.rebuys || 0) * Number(currentGame.rebuy_fee || 0);
+}
 
   function balance(row) {
     return Number(row.cashout || 0) - investment(row);
