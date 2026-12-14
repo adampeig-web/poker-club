@@ -301,7 +301,7 @@ function calculateTransfers() {
         return;
       }
     }
-
+}
     
 async function generatePayments() {
   if (!isBalanced) {
