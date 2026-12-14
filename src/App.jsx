@@ -72,3 +72,7 @@ const cardStyle = {background:'#1d2a22',padding:18,borderRadius:12,marginTop:12}
 const gridStyle = {display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12};
 const inputStyle = {background:'#26352b',color:'white',padding:12,border:'1px solid #45604d',borderRadius:8,marginTop:10};
 const buttonStyle = active => ({background:active?'#277b4b':'#26352b',color:'white',border:0,padding:'12px 18px',borderRadius:8,cursor:'pointer'});
+
+// Initial production deployment
+
+
