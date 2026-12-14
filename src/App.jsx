@@ -493,7 +493,7 @@ async function markPaymentPaid(payment) {
     return (
       <main style={{ ...S.page, display: "grid", placeItems: "center" }}>
         <form onSubmit={login} style={{ ...S.panel, width: "min(390px,100%)", boxSizing: "border-box" }}>
-          <div style={{ color: "#b9f36b", letterSpacing: 3, fontWeight: 800 }}>POKER CLUB</div>
+          <div style={{ color: "#b9f36b", letterSpacing: 3, fontWeight: 800 }}>MENORKITA POKER NIGHTS ♠</div>
           <h1>Benvingut!</h1>
           <p style={S.muted}>Inicia sessió per entrar al club.</p>
           <label style={S.label}>Contrasenya</label>
@@ -512,8 +512,8 @@ async function markPaymentPaid(payment) {
       <div style={S.wrap}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 28 }}>
           <div>
-            <div style={{ color: "#b9f36b", letterSpacing: 3, fontSize: 12, fontWeight: 800 }}>POKER CLUB</div>
-            <h1 style={{ margin: "6px 0" }}>El nostre club</h1>
+            <div style={{ color: "#b9f36b", letterSpacing: 3, fontSize: 12, fontWeight: 800 }}>MENORKITA</div>
+<h1 style={{ margin: "6px 0" }}>Poker Nights ♠</h1>
             <p style={S.muted}>Partides, jugadors i comptes clars.</p>
           </div>
           <button style={S.secondary} onClick={logout}>Sortir</button>
@@ -802,7 +802,7 @@ async function markPaymentPaid(payment) {
           </section>
         )}
 
-        <p style={{ ...S.muted, textAlign: "center", marginTop: 28 }}>Poker Club · Dades desades al núvol</p>
+        <p style={{ ...S.muted, textAlign: "center", marginTop: 28 }}>Menorkita Poker Nights · Dades desades al núvol</p>
       </div>
     </main>
   );
