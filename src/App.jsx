@@ -18,7 +18,6 @@ const money = (n) => Number(n || 0).toFixed(2) + " €";
 export default function App() {
   const [session, setSession] = useState(null);
   const [checking, setChecking] = useState(true);
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -77,17 +76,20 @@ export default function App() {
   }
 
   async function login(e) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-    if (error) setError(error.message);
-    else setSession(data.session);
-    setBusy(false);
-  }
+  e.preventDefault();
+  setBusy(true);
+  setError("");
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: "adampeig2002@gmail.com",
+    password,
+  });
+
+  if (error) setError("Contrasenya incorrecta.");
+  else setSession(data.session);
+
+  setBusy(false);
+}
 
   async function logout() {
     await supabase.auth.signOut();
@@ -412,8 +414,6 @@ async function markPaymentPaid(payment) {
           <div style={{ color: "#b9f36b", letterSpacing: 3, fontWeight: 800 }}>POKER CLUB</div>
           <h1>Benvingut!</h1>
           <p style={S.muted}>Inicia sessió per entrar al club.</p>
-          <label style={S.label}>Correu electrònic</label>
-          <input style={S.input} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <label style={S.label}>Contrasenya</label>
           <input style={S.input} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           {error && <p style={{ color: "#ff8989" }}>{error}</p>}
