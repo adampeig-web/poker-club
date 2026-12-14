@@ -281,6 +281,51 @@ async function deleteGame(game) {
   function balance(row) {
     return Number(row.cashout || 0) - investment(row);
   }
+  
+function adjustCashouts() {
+  const differenceCents = Math.round(
+    (totalInvested - totalCashout) * 100
+  );
+
+  if (differenceCents === 0) return;
+
+  const count = gameRows.length;
+  if (count === 0) return;
+
+  const baseAdjustment = Math.trunc(differenceCents / count);
+  const extraCents = Math.abs(differenceCents % count);
+
+  const adjustedRows = gameRows.map((row, index) => {
+    const currentCents = Math.round(Number(row.cashout || 0) * 100);
+    const extra = index < extraCents
+      ? Math.sign(differenceCents)
+      : 0;
+
+    return {
+      ...row,
+      cashout: (currentCents + baseAdjustment + extra) / 100
+    };
+  });
+
+  if (adjustedRows.some(row => row.cashout < 0)) {
+    setError("L'ajust faria que algun cashout fos negatiu. Cal revisar els imports manualment.");
+    return;
+  }
+
+  const average = Math.abs(differenceCents / count / 100);
+
+  const confirmed = window.confirm(
+    `Vols repartir la diferència de ${money(Math.abs(differenceCents / 100))} entre els ${count} jugadors?\\n\\n` +
+    `Ajust aproximat per jugador: ${money(average)}\\n\\n` +
+    `Els cashouts s'actualitzaran a la pantalla. Després hauràs de prémer "Desar resultats".`
+  );
+
+  if (!confirmed) return;
+
+  setGameRows(adjustedRows);
+  setError("");
+}
+
 function calculateTransfers() {
   const debtors = gameRows
     .map((row) => ({
@@ -586,9 +631,21 @@ async function markPaymentPaid(payment) {
                 <p style={{ color: "#b9f36b" }}>✓ Els comptes quadren. El total retirat coincideix amb el total invertit.</p>
               ) : (
                 <p style={{ color: "#ff8989" }}>⚠ Els comptes encara no quadren. Ajusta els cashouts fins que la diferència sigui 0,00 €.</p>
-              )}
+             
+)}
 
-              <button style={S.button} disabled={busy} onClick={saveResults}>
+{!isBalanced && (
+  <button
+    style={s.button}
+    disabled={busy}
+    onClick={adjustCashouts}
+  >
+    Quadrar cashouts automàticament
+  </button>
+)}
+
+<button style={s.button} disabled={busy} onClick={saveResults}>
+
                 {busy ? "Desant..." : "Desar resultats"}
               </button>
               <p style={S.muted}>Els canvis només es guarden quan prems aquest botó.</p>
