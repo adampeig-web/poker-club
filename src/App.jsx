@@ -242,7 +242,49 @@ setBusy(false);
   function balance(row) {
     return Number(row.cashout || 0) - investment(row);
   }
+function calculateTransfers() {
+  const debtors = gameRows
+    .map((row) => ({
+      id: row.player_id,
+      name: row.player_name,
+      amount: Math.round(-balance(row) * 100),
+    }))
+    .filter((p) => p.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
 
+  const creditors = gameRows
+    .map((row) => ({
+      id: row.player_id,
+      name: row.player_name,
+      amount: Math.round(balance(row) * 100),
+    }))
+    .filter((p) => p.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
+
+  const transfers = [];
+  let i = 0;
+  let j = 0;
+
+  while (i < debtors.length && j < creditors.length) {
+    const amount = Math.min(debtors[i].amount, creditors[j].amount);
+
+    transfers.push({
+      from_player_id: debtors[i].id,
+      to_player_id: creditors[j].id,
+      amount: amount / 100,
+      from_name: debtors[i].name,
+      to_name: creditors[j].name,
+    });
+
+    debtors[i].amount -= amount;
+    creditors[j].amount -= amount;
+
+    if (debtors[i].amount === 0) i++;
+    if (creditors[j].amount === 0) j++;
+  }
+
+  return transfers;
+}
   const totalInvested = gameRows.reduce((sum, r) => sum + investment(r), 0);
   const totalCashout = gameRows.reduce((sum, r) => sum + Number(r.cashout || 0), 0);
   const difference = totalCashout - totalInvested;
