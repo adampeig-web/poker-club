@@ -207,11 +207,23 @@ export default function App() {
       player_name: nameMap[r.player_id] || "Jugador",
     }));
 
-    setCurrentGame(game);
-    setGameRows(enriched);
-    setSavedRows(enriched);
-    setTab("detail");
-    setBusy(false);
+   const { data: paymentData, error: paymentError } = await supabase
+  .from("payments")
+  .select("*")
+  .eq("session_id", game.id);
+
+if (paymentError) {
+  setError(paymentError.message);
+  setBusy(false);
+  return;
+}
+
+setCurrentGame(game);
+setGameRows(enriched);
+setSavedRows(enriched);
+setPayments(paymentData || []);
+setTab("detail");
+setBusy(false);
   }
 
   function changeRow(id, field, value) {
