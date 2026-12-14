@@ -634,15 +634,6 @@ async function markPaymentPaid(payment) {
              
 )}
 
-{!isBalanced && (
-  <button
-    style={S.button}
-    disabled={busy}
-    onClick={adjustCashouts}
-  >
-    Quadrar cashouts automàticament
-  </button>
-)}
 
 <button style={S.button} disabled={busy} onClick={saveResults}>
 
@@ -662,6 +653,21 @@ async function markPaymentPaid(payment) {
               {payments.length === 0 ? (
                 <>
                   <p style={S.muted}>Encara no s'han generat els Bizums.</p>
+                  {!isBalanced && (
+  <div style={{ marginBottom: 16 }}>
+    <p style={{ color: "#ff8989" }}>
+      Els cashouts no quadren. Reparteix la diferència entre tots els jugadors.
+    </p>
+
+    <button
+      style={S.button}
+      disabled={busy}
+      onClick={adjustCashouts}
+    >
+      Repartir diferència entre tots els jugadors
+    </button>
+  </div>
+)}
                   <button
                     style={S.button}
                     disabled={busy || !isBalanced}
