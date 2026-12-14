@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 
-const S = {
+const s = {
   page: { minHeight: "100vh", background: "#101411", color: "#f3f5f3", fontFamily: "Inter,Arial,sans-serif", padding: "28px 18px" },
   wrap: { maxWidth: 1100, margin: "0 auto" },
   panel: { background: "#1b211d", border: "1px solid #303a33", borderRadius: 14, padding: 20, marginBottom: 18 },
