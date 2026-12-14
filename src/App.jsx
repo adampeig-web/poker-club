@@ -636,7 +636,7 @@ async function markPaymentPaid(payment) {
 
 {!isBalanced && (
   <button
-    style={s.button}
+    style={S.button}
     disabled={busy}
     onClick={adjustCashouts}
   >
@@ -644,7 +644,7 @@ async function markPaymentPaid(payment) {
   </button>
 )}
 
-<button style={s.button} disabled={busy} onClick={saveResults}>
+<button style={S.button} disabled={busy} onClick={saveResults}>
 
                 {busy ? "Desant..." : "Desar resultats"}
               </button>
